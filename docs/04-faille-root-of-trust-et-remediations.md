@@ -34,11 +34,11 @@ sequenceDiagram
     TEE->>TEE: MasterHUK = SHA-256(PUBLIC_HW_ID || ZERO_SEP || tag || platform)
 ```
 
-### Preuve Cryptographique (Validation Croisée)
+### Vérification Cryptographique (Analyse Croisée)
 
-La vérification mathématique sur la capture statique RPMB confirme le défaut avec certitude absolue :
+La vérification sur la capture statique RPMB confirme le défaut :
 
-1. **Test sur structure à motif connu (`<SECMGR_BIND>`)** : en injectant `<PUBLIC_HW_ID>` (et non le `RawHUK` généré par le moteur DMA) comme graine `<BOOT_SEED>` dans `MasterHUK`, le bloc statique de liaison se déchiffre en un mot d'en-tête cohérent suivi de **252 octets nuls (`0x00`) consécutifs exacts** — probabilité de coïncidence aléatoire $2^{-2016}$, prouvant de façon déterministe l'identité de `MasterHUK`.
+1. **Test sur structure à motif connu (`<SECMGR_BIND>`)** : en injectant `<PUBLIC_HW_ID>` (et non le `RawHUK` généré par le moteur DMA) comme graine `<BOOT_SEED>` dans `MasterHUK`, le bloc statique de liaison se déchiffre en un mot d'en-tête cohérent suivi de **252 octets nuls (`0x00`) consécutifs exacts** (coïncidence aléatoire négligeable sur un bloc de 256 octets), confirmant l'identité effective de `MasterHUK`.
 2. **Test sur la partition dynamique de `<TA_KEY_PROVISION>`** : avec cette même `MasterHUK` et le label formaté `<TA_UUID><DELIM_1B>`, les blocs déchiffrés en `AES-256-CTR` restaurent :
    - Les deux *magic numbers* d'en-tête attendus ;
    - Le champ taille exact et le tag de modèle ;
@@ -139,7 +139,7 @@ Pour les concepteurs de SoC, d'intégrateurs Bootloader et d'architectes TEE, le
 - Dériver `MasterHUK` directement depuis l'`EL3` (ou un service `S-EL1` privilégié) **après** verrouillage des permissions bus DMA, puis nettoyer immédiatement la graine transitoire (`explicit_bzero` avec barrière compilateur).
 
 ### 3. Tests Différentiels Automatisés (*Boot-Boundary KAT*) en CI / Usine
-Un simple test unitaire de moteur crypto ne détecte pas un bug de pointeur dans la couche d'assemblage supérieure. Il est indispensable d'implémenter un test d'intégration vérifiant l'**isolation de source** :
+Un simple test unitaire de moteur crypto ne détecte pas un bug de pointeur dans la couche d'assemblage supérieure. Il est indispensable d'implémenter un test d'intégration vérifiant l'**isolation de source** (voir l'implémentation exécutable de référence dans [`lab/test_rot_boundary.py`](../lab/test_rot_boundary.py)) :
 - Exécuter le pipeline complet (`Bootloader → EL3 → TEE → Secure Storage`) sur deux configurations d'émulation ou puces de test où **seul** l'identifiant matériel public (`<PUBLIC_HW_ID>`) varie tandis que les eFuses secrètes restent identiques — et vérifier que la clé de chiffrement générée demeure **strictement invariante** (et inversement, qu'un changement d'eFuse secrète modifie toujours `MasterHUK`).
 
 ### 4. Modernisation des Primitives Cryptographiques du TEE

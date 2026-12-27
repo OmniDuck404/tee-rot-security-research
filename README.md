@@ -1,10 +1,6 @@
 # Audit Architectural d'un TEE Mobile ARMv8 : Rétro-Ingénierie en Boîte Noire, Hiérarchie Cryptographique & Rupture de *Root of Trust*
 
-![Domaine](https://img.shields.io/badge/Domaine-S%C3%A9curit%C3%A9%20Embarqu%C3%A9e%20%2F%20TEE-0f766e.svg)
-![Approche](https://img.shields.io/badge/Approche-Recherche%20White--Hat%20(Non--PoC)-1d4ed8.svg)
-![Cible](https://img.shields.io/badge/Cible-Anonymis%C3%A9e%20(ARMv8%20TrustZone)-475569.svg)
-
-> **Avertissement White-Hat :** Ce dépôt présente une analyse architecturale et cryptographique **strictement anonymisée et non militarisée (*non-PoC*)**. Aucun modèle commercial d'appareil, aucune référence de SoC, aucune adresse mémoire/MMIO, aucune constante propriétaire ni aucun matériel cryptographique réel ne sont publiés. Voir [`DISCLAIMER.md`](DISCLAIMER.md).
+> **Note White-Hat :** Étude architecturale et cryptographique anonymisée et non-PoC. Aucun modèle commercial d'appareil, aucune référence de SoC, aucune adresse mémoire/MMIO, aucune constante propriétaire ni aucun matériel cryptographique réel ne sont publiés. Voir [`DISCLAIMER.md`](DISCLAIMER.md).
 
 ---
 
@@ -64,7 +60,10 @@ flowchart LR
 4. [`docs/04-faille-root-of-trust-et-remediations.md`](docs/04-faille-root-of-trust-et-remediations.md)  
    *Preuve du paradoxe cryptographique (`RawHUK` ignoré au profit d'un identifiant public), modèle de menace asymétrique (intégrité vs confidentialité), validation PKI/X.509, comparaison `Keybox` vs `RKP` et contre-mesures d'architecture.*
 
-5. [`tools/`](tools/README.md)  
+5. [`lab/test_rot_boundary.py`](lab/README.md)  
+   *Simulateur Python autonome (données 100 % synthétiques) reproduisant la classe de bug `Bootloader → EL3 → TEE` et le test différentiel CI/KAT qui la détecte (`python3 lab/test_rot_boundary.py`).*
+
+6. [`tools/`](tools/README.md)  
    *Outillage générique Ghidra ([`ExportPseudoC.java`](tools/ExportPseudoC.java)) et guide d'usage en mode headless.*
 
 ---
