@@ -1,0 +1,49 @@
+# Raw firmware dumps, partitions, and extracted binaries (NEVER commit)
+*.bin
+*.img
+*.elf
+*.ta
+*.so
+*.o
+*.vec
+*.partition
+*.cfg
+extracted/
+modules/
+ta/
+ta_unpacked/
+
+# Cryptographic material, keyboxes, certificates, and device telemetry
+*.key
+*.pem
+*.der
+*.crt
+*.cer
+*.p7b
+*.pfx
+*.p12
+*.xml
+*.json
+*.state
+*.txt
+!LICENSE
+!DISCLAIMER.md
+
+# Static analysis projects & raw decompiled vendor sources
+*.gpr
+*.rep/
+decompiled/
+ghidra_proj/
+*.c
+*.h
+
+# Visualizations generated from proprietary binaries
+*.png
+
+# Tooling & OS noise
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/
+*.log
