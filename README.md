@@ -10,7 +10,7 @@
 
 ## Résumé Exécutif
 
-Ce projet documente un audit complet en **boîte noire** (*black-box*) d'une chaîne de confiance embarquée sur plateforme mobile **ARMv8 TrustZone** : depuis le triage initial d'une partition firmware opaque jusqu'à l'analyse croisée du *Stage-2 Bootloader*, du moniteur `EL3`, du micro-noyau TEE (`S-EL1`), des pilotes DMA du moteur cryptographique matériel et du sous-système de stockage persistant **RPMB** (*Replay Protected Memory Block*).
+Ce projet documente un audit complet en **boîte noire** (*black-box*, sans SDK ni code source constructeur) conduit sur de **véritables images firmware et une capture RPMB extraites d'un appareil mobile ARMv8 personnel de test** : depuis le triage initial d'une partition TEE opaque jusqu'à l'analyse croisée du *Stage-2 Bootloader*, du moniteur `EL3`, du micro-noyau TEE (`S-EL1`), des pilotes DMA du moteur cryptographique matériel et du sous-système de stockage persistant **RPMB** (*Replay Protected Memory Block*).
 
 En corrélant l'analyse statique multi-couches avec une vérification contrôlée des primitives matérielles, l'audit a permis de modéliser l'intégralité de l'arbre de dérivation de clés et de mettre en évidence un **défaut critique de propagation de la *Root of Trust*** (*HUK-in-Name-Only*) :
 
@@ -69,13 +69,13 @@ flowchart LR
 
 ---
 
-## Principes de Publication
+## Principes de Publication & Statut de Divulgation
 
 Conformément à [`DISCLAIMER.md`](DISCLAIMER.md) et à [`.gitignore`](.gitignore) :
 
-- Aucune image firmware (`.bin`, `.img`, `.elf`, `.ta`), aucun export pseudo-C propriétaire et aucune donnée extraite d'un équipement ne sont suivis dans ce dépôt.
-- Tous les identifiants spécifiques à la cible (adresses physiques/MMIO, offsets RPMB, UUIDs, *magic bytes*, chaînes KDF, identifiants matériels) ont été remplacés par des jetons symboliques (`<...>`).
-- Aucune vulnérabilité exploitable à distance ni recette de contournement d'appareil grand public n'est fournie.
+- **Artefacts exclus du dépôt (non committés)** : bien que l'audit repose sur des dumps firmware réels (`Stage-2 Bootloader`, `EL3`, `TEE`, `Trusted Applications`, capture `RPMB`) extraits d'un appareil personnel, aucune image binaire (`.bin`, `.img`, `.elf`, `.ta`), aucun export pseudo-C propriétaire et aucune donnée extraite ne sont publiés dans Git.
+- **Anonymisation complète** : tous les identifiants spécifiques à la cible (adresses physiques/MMIO, offsets RPMB, UUIDs, *magic bytes*, chaînes KDF, identifiants matériels) sont remplacés par des jetons symboliques (`<...>`). Des extraits assembleur/pseudo-C et traces de validation cryptographique **assainis** sont fournis dans [`docs/02`](docs/02-chaine-boot-et-moteur-crypto-materiel.md) et [`docs/04`](docs/04-faille-root-of-trust-et-remediations.md).
+- **Statut (hors CVE)** : il s'agit d'une étude de recherche indépendante menée sur un équipement grand public personnel d'ancienne génération, publiée sans demande de CVE ni divulgation de la marque afin de rester purement éducative et défensive (non-PoC).
 
 ## Licence
 

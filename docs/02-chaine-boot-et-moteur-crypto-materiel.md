@@ -53,7 +53,17 @@ La sous-fonction de formatage assemble un tampon d'entrée fixe de **15 octets**
 $$\text{Input}_i = \text{counter}_i \;\|\; \text{Label}_{8\text{B}} \;\|\; \texttt{0x00} \;\|\; \text{Context}_{4\text{B}} \;\|\; L_{1\text{B}}$$
 
 **Piège d'implémentation #1 — Troncature sur 8 bits (`strb`) :**  
-En théorie, une sortie de 256 bits (`32 × 8 = 0x100`) nécessite plus d'un octet pour encoder `L`. Or, l'instruction d'assemblage utilisée pour écrire `(out_len << 3)` dans le 15e octet du tampon est un **`strb` (store byte)**.  
+En théorie, une sortie de 256 bits (`32 × 8 = 0x100`) nécessite plus d'un octet pour encoder `L`. Or, l'instruction d'assemblage utilisée pour écrire `(out_len << 3)` dans le 15e octet du tampon est un **`strb` (store byte)** :
+
+```asm
+; Extrait Thumb-2 anonymisé (routine de formatage SP 800-108 du Stage-2 Bootloader)
+<KDF_FMT+0x66>: adds  r7, r4, #3            ; r7 = context_len (4) + 3 = 7
+<KDF_FMT+0x68>: add   r7, fp                ; r7 = 7 + label_len (8) = 15 octets fixes
+...
+<KDF_FMT+0xA6>: lsls  r5, r5, #3            ; r5 = out_len * 8 (0x80 ou 0x100)
+<KDF_FMT+0xB0>: strb  r5, [ip, #<LOCAL_L>]  ; Troncature uint8_t : 0x100 -> 0x00 !
+```
+
 - Pour 16 octets (`Profil 1`), `L = 0x80` est préservé intact.  
 - Pour 32 octets (`Profil 0`), `0x100` est **tronqué à `0x00`** sur les deux itérations de 16 octets (`counter = 0x01`, puis `0x02`).  
 Le moteur matériel détermine donc la taille de sortie réelle via le descripteur DMA de sortie (`DOUT`), et non via l'octet `L` du message CMAC — mais une ré-implémentation naïve respectant la norme sur 2 octets produirait silencieusement une clé erronée.

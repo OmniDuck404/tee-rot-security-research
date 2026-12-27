@@ -49,6 +49,50 @@ La vérification mathématique sur la capture statique RPMB confirme le défaut 
 
 ---
 
+## Preuves Techniques Anonymisées
+
+### 1. Reconstitution Pseudo-C du Désalignement de Pointeur (`Stage-2 Bootloader`)
+
+La comparaison statique entre la routine d'initialisation cryptographique et la routine de sérialisation de `<KEY_PARAM>` met en évidence la divergence exacte de source :
+
+```c
+/* Étape A — Dérivation matérielle effective dans un tampon dédié */
+hw_key_derive(PROFILE_RPMB, buf_rpmb_key,  32);  // Profil 0 -> utilisé pour <KEY_PARAM.rpmb_key>
+hw_key_derive(PROFILE_HUK,  buf_hw_secret, 16);  // Profil 1 -> écrit dans <BUF_HW_SECRET>
+
+/* Étape B — Peuplement de <KEY_PARAM> transmis à EL3 puis <KEY_DAEMON> */
+memcpy(key_param + OFF_RPMB_KEY, buf_rpmb_key, 32);                       // OK : secret matériel
+memcpy(key_param + OFF_HUK_SEED, g_boot_arg + OFF_PUBLIC_HW_ID, 16);      // BUG : identifiant public !
+/* Attendu : memcpy(key_param + OFF_HUK_SEED, buf_hw_secret, 16); */
+```
+
+### 2. Trace de Vérification Différentielle & Validation PKI (Assainie)
+
+```text
+[1] Test différentiel sur <SECMGR_BIND> (bloc RPMB de 256 octets)
+    Candidate seed = <HW_RAW_HUK>    -> decrypt_block[0..255] : entropie uniforme (échec)
+    Candidate seed = <PUBLIC_HW_ID>  -> decrypt_block[0..3]   : [REDACTED_4B_HDR]
+                                        decrypt_block[4..255] : 252 x 0x00 (match exact, P = 2^-2016)
+
+[2] Validation de la partition dynamique <TA_KEY_PROVISION>
+    K_TA = SHA256(MasterHUK || <ZERO_SEP_4B> || <VENDOR_TAG> || "<TA_UUID><DELIM_1B>")
+    Header magic1 / magic2 : MATCH
+    Payload length         : MATCH (<PAYLOAD_LEN> bytes)
+    Internal MD5 checksum  : MATCH ([REDACTED_MD5])
+
+[3] Vérification cryptographique hors ligne (OpenSSL)
+    ECDSA private key syntax        : OK
+    ECDSA priv_key == leaf_cert pub : True
+    ECDSA X.509 chain (3 certs)     : openssl verify -> OK (rc=0)
+    RSA   private key (-check)      : RSA key ok
+    RSA   priv_key == leaf_cert pub : True
+    RSA   X.509 chain (3 certs)     : openssl verify -> OK (rc=0)
+```
+
+> **Note sur le statut de divulgation :** Cette recherche a été menée de manière indépendante sur un appareil personnel d'ancienne génération. Aucune demande de CVE n'a été déposée et aucun constructeur n'est nommé afin de privilégier une documentation architecturale défensive sans risque de réutilisation offensive.
+
+---
+
 ## Évaluation d'Impact & Modèle de Menace
 
 Cette vulnérabilité illustre un mode de défaillance classique dans les architectures complexes multi-étages : **la divergence silencieuse entre l'intention de sécurité (*Root of Trust* matérielle) et le câblage réel en mémoire (*HUK-in-Name-Only*)**.
